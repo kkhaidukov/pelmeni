@@ -123,6 +123,18 @@
                 border-radius: 8px;
             }
 
+            /* Shuba specific */
+            .shuba .container {
+                background: white;
+            }
+            .shuba .total {
+                background: transparent;
+                color: inherit;
+                border: 1px solid #eee;
+                padding: 14px;
+                border-radius: 8px;
+            }
+
             /* Dumplings specific: keep calculator layout simple; frame the results box below */
             .dumpling .calculator {
                 background: transparent;
@@ -152,6 +164,7 @@
                 </button>
                 <button class="tab-btn" data-tab="crab">Surimi Salad</button>
                 <button class="tab-btn" data-tab="oliv">Olivier</button>
+                <button class="tab-btn" data-tab="shuba">Shuba</button>
             </div>
 
             <div class="card tab-panel active dumpling" id="panel-dumpling">
@@ -287,6 +300,103 @@
                         <div class="total" id="oliv-total">
                             <div class="total-label">Total weight:</div>
                             <div class="total-value" id="oliv-totalWeight">
+                                0 g
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card tab-panel shuba" id="panel-shuba">
+                <h2>🐟🫜 Shuba (Herring Under a Fur Coat)</h2>
+                <p class="muted">
+                    Enter the weight of any ingredient — others will be
+                    calculated automatically. Ingredients are listed in layer
+                    order, from bottom to top.
+                </p>
+                <div class="container">
+                    <div class="radio-group field">
+                        <label>Assembly:</label>
+                        <div class="row">
+                            <div>
+                                <input
+                                    type="radio"
+                                    id="shuba-hill"
+                                    name="shubaShape"
+                                    value="hill"
+                                    checked
+                                />
+                                <label for="shuba-hill">Hill (flat dish)</label>
+                            </div>
+                            <div>
+                                <input
+                                    type="radio"
+                                    id="shuba-deep"
+                                    name="shubaShape"
+                                    value="deep"
+                                />
+                                <label for="shuba-deep"
+                                    >Deep dish (equal layers)</label
+                                >
+                            </div>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="shuba-herring">Herring fillet (g)</label>
+                        <input
+                            type="number"
+                            id="shuba-herring"
+                            placeholder="300"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="shuba-potatoes">Potatoes (g)</label>
+                        <input
+                            type="number"
+                            id="shuba-potatoes"
+                            placeholder="430"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="shuba-onion">White onion (g)</label>
+                        <input
+                            type="number"
+                            id="shuba-onion"
+                            placeholder="120"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="shuba-carrots">Carrot (g)</label>
+                        <input
+                            type="number"
+                            id="shuba-carrots"
+                            placeholder="405"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="shuba-eggs">Eggs (g)</label>
+                        <input
+                            type="number"
+                            id="shuba-eggs"
+                            placeholder="315"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="shuba-beetroot">Beetroot (g)</label>
+                        <input
+                            type="number"
+                            id="shuba-beetroot"
+                            placeholder="600"
+                        />
+                    </div>
+                    <p class="muted">Mayonnaise: to taste</p>
+
+                    <div class="total-section">
+                        <div class="total" id="shuba-total">
+                            <div class="total-label">
+                                Total weight (without mayonnaise):
+                            </div>
+                            <div class="total-value" id="shuba-totalWeight">
                                 0 g
                             </div>
                         </div>
@@ -506,6 +616,96 @@
                     });
                 }
 
+                updateTotal();
+            })();
+
+            // ----- Shuba calculator (namespaced) -----
+            (function () {
+                // Layers bottom to top, for a salad about 11 cm high.
+                // deep: every layer has the same surface area.
+                // hill: same layer thickness, but each layer reaches 0.5 cm
+                // further out than the one below (14 cm wide base, 19 cm top layer).
+                const baseRecipesShuba = {
+                    hill: {
+                        herring: 300,
+                        potatoes: 430,
+                        onion: 120,
+                        carrots: 405,
+                        eggs: 315,
+                        beetroot: 600,
+                    },
+                    deep: {
+                        herring: 300,
+                        potatoes: 375,
+                        onion: 90,
+                        carrots: 275,
+                        eggs: 190,
+                        beetroot: 325,
+                    },
+                };
+                const inputs = {
+                    herring: document.getElementById("shuba-herring"),
+                    potatoes: document.getElementById("shuba-potatoes"),
+                    onion: document.getElementById("shuba-onion"),
+                    carrots: document.getElementById("shuba-carrots"),
+                    eggs: document.getElementById("shuba-eggs"),
+                    beetroot: document.getElementById("shuba-beetroot"),
+                };
+                const shapeRadios = document.querySelectorAll(
+                    'input[name="shubaShape"]'
+                );
+                const totalWeight =
+                    document.getElementById("shuba-totalWeight");
+
+                function currentRecipe() {
+                    const shape = document.querySelector(
+                        'input[name="shubaShape"]:checked'
+                    ).value;
+                    return baseRecipesShuba[shape];
+                }
+
+                function calculateProportions(changedIngredient, value) {
+                    const recipe = currentRecipe();
+                    const ratio = value / recipe[changedIngredient];
+                    for (let ingredient in inputs) {
+                        if (ingredient !== changedIngredient) {
+                            inputs[ingredient].value = Math.round(
+                                recipe[ingredient] * ratio
+                            );
+                        }
+                    }
+                    updateTotal();
+                }
+
+                function updateTotal() {
+                    let total = 0;
+                    for (let ingredient in inputs) {
+                        total += parseFloat(inputs[ingredient].value) || 0;
+                    }
+                    totalWeight.textContent = total.toFixed(0) + " g";
+                }
+
+                // Switching shape keeps the herring weight and recalculates the rest
+                function applyShape() {
+                    const recipe = currentRecipe();
+                    for (let ingredient in inputs) {
+                        inputs[ingredient].placeholder = recipe[ingredient];
+                    }
+                    const herring = parseFloat(inputs.herring.value);
+                    if (herring > 0) calculateProportions("herring", herring);
+                }
+
+                for (let ingredient in inputs) {
+                    inputs[ingredient].addEventListener("input", function () {
+                        const value = parseFloat(this.value);
+                        if (value > 0) calculateProportions(ingredient, value);
+                    });
+                }
+                shapeRadios.forEach((radio) =>
+                    radio.addEventListener("change", applyShape)
+                );
+
+                applyShape();
                 updateTotal();
             })();
         </script>
